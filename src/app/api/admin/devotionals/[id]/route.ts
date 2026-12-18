@@ -27,6 +27,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 })
   revalidatePath('/admin/devotionals')
+  if (data?.slug) revalidatePath(`/devotionals/${data.slug}`)
+  revalidatePath('/devotionals')
   return NextResponse.json({ devotional: data })
 }
 
