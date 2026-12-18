@@ -22,7 +22,8 @@ export async function POST(request: NextRequest) {
     revalidatePath(p)
   }
   for (const t of tags) {
-    revalidateTag(t)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ;(revalidateTag as any)(t)
   }
 
   return NextResponse.json({ revalidated: toRevalidate, tags })
