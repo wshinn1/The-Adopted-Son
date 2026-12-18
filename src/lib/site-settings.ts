@@ -1,6 +1,7 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { unstable_cache } from 'next/cache'
 
 export interface NewsletterSettings {
   heading: string
@@ -154,46 +155,52 @@ export async function getCtaSettings(): Promise<CtaStripSettings> {
   return { ...ctaDefaults, ...parsed }
 }
 
-export async function getSiteSettings(): Promise<SiteSettings> {
-  const supabase = await createClient()
-  
-  const { data, error } = await supabase
-    .from('site_settings')
-    .select('key, value')
+const fetchSiteSettings = unstable_cache(
+  async (): Promise<SiteSettings> => {
+    const { data, error } = await supabaseAdmin
+      .from('site_settings')
+      .select('key, value')
 
-  if (error || !data) {
-    console.error('Error fetching site settings:', error)
-    return defaults
-  }
-
-  const settings: Record<string, any> = {}
-  
-  for (const row of data) {
-    try {
-      settings[row.key] = typeof row.value === 'string' ? JSON.parse(row.value) : row.value
-    } catch {
-      settings[row.key] = row.value
+    if (error || !data) {
+      console.error('Error fetching site settings:', error)
+      return defaults
     }
-  }
 
-  return {
-    site_name: settings.site_name || defaults.site_name,
-    site_tagline: settings.site_tagline || defaults.site_tagline,
-    logo_type: settings.logo_type || defaults.logo_type,
-    logo_url: settings.logo_url || defaults.logo_url,
-    nav_links: settings.nav_links || defaults.nav_links,
-    nav_typography: settings.nav_typography || defaults.nav_typography,
-    nav_scroll: settings.nav_scroll || defaults.nav_scroll,
-    footer_text: settings.footer_text || defaults.footer_text,
-    social_links: settings.social_links || defaults.social_links,
-    typography: settings.typography || defaults.typography,
-    show_newsletter_on_posts: settings.show_newsletter_on_posts !== false,
-    newsletter_settings: { ...defaults.newsletter_settings, ...settings.newsletter_settings },
-    share_buttons: settings.share_buttons || defaults.share_buttons,
-    popup_settings: settings.popup_settings || defaults.popup_settings,
-    elevenlabs_voice_id: settings.elevenlabs_voice_id || defaults.elevenlabs_voice_id,
-    footer_config: settings.footer_config || {},
-  }
+    const settings: Record<string, any> = {}
+
+    for (const row of data) {
+      try {
+        settings[row.key] = typeof row.value === 'string' ? JSON.parse(row.value) : row.value
+      } catch {
+        settings[row.key] = row.value
+      }
+    }
+
+    return {
+      site_name: settings.site_name || defaults.site_name,
+      site_tagline: settings.site_tagline || defaults.site_tagline,
+      logo_type: settings.logo_type || defaults.logo_type,
+      logo_url: settings.logo_url || defaults.logo_url,
+      nav_links: settings.nav_links || defaults.nav_links,
+      nav_typography: settings.nav_typography || defaults.nav_typography,
+      nav_scroll: settings.nav_scroll || defaults.nav_scroll,
+      footer_text: settings.footer_text || defaults.footer_text,
+      social_links: settings.social_links || defaults.social_links,
+      typography: settings.typography || defaults.typography,
+      show_newsletter_on_posts: settings.show_newsletter_on_posts !== false,
+      newsletter_settings: { ...defaults.newsletter_settings, ...settings.newsletter_settings },
+      share_buttons: settings.share_buttons || defaults.share_buttons,
+      popup_settings: settings.popup_settings || defaults.popup_settings,
+      elevenlabs_voice_id: settings.elevenlabs_voice_id || defaults.elevenlabs_voice_id,
+      footer_config: settings.footer_config || {},
+    }
+  },
+  ['site-settings'],
+  { revalidate: 3600, tags: ['site-settings'] }
+)
+
+export async function getSiteSettings(): Promise<SiteSettings> {
+  return fetchSiteSettings()
 }
 
 export async function getPageWithSections(slug: string) {

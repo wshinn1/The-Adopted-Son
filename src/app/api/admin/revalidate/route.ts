@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -14,12 +14,16 @@ export async function POST(request: NextRequest) {
     .single()
   if (!profile?.is_admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-  const { paths } = await request.json().catch(() => ({ paths: ['/'] }))
-  const toRevalidate: string[] = paths ?? ['/']
+  const body = await request.json().catch(() => ({}))
+  const toRevalidate: string[] = body.paths ?? ['/']
+  const tags: string[] = body.tags ?? []
 
   for (const p of toRevalidate) {
     revalidatePath(p)
   }
+  for (const t of tags) {
+    revalidateTag(t)
+  }
 
-  return NextResponse.json({ revalidated: toRevalidate })
+  return NextResponse.json({ revalidated: toRevalidate, tags })
 }

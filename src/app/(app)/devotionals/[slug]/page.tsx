@@ -13,8 +13,12 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 
-export const revalidate = 0
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  const devotionals = await getDevotionals(supabaseAdmin, { published: true, limit: 1000 })
+  return devotionals.map((d) => ({ slug: d.slug }))
+}
 
 interface Props {
   params: Promise<{ slug: string }>
