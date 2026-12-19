@@ -1,7 +1,8 @@
+import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { put } from '@vercel/blob'
 import { ElevenLabsClient } from 'elevenlabs'
-import { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
 export const maxDuration = 300
 
@@ -93,6 +94,12 @@ function send(controller: ReadableStreamDefaultController, encoder: TextEncoder,
 }
 
 export async function POST(request: NextRequest) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { data: profile } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single()
+  if (!profile?.is_admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
   const encoder = new TextEncoder()
 
   const stream = new ReadableStream({

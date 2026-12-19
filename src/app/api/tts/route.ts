@@ -1,3 +1,4 @@
+import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { put } from '@vercel/blob'
 import { ElevenLabsClient } from 'elevenlabs'
@@ -8,6 +9,10 @@ const client = new ElevenLabsClient({
 })
 
 export async function POST(request: NextRequest) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
   const { text, voiceId, devotionalId, forceRegenerate } = await request.json()
 
   if (!text || typeof text !== 'string') {
