@@ -1,5 +1,6 @@
 'use client'
 
+import sanitizeHtml from 'sanitize-html'
 import Image from 'next/image'
 
 export interface MoreInfoData {
@@ -66,7 +67,7 @@ export default function MoreInfo({ data }: MoreInfoProps) {
               <div 
                 className="text-base md:text-lg leading-relaxed font-body prose prose-neutral max-w-none"
                 style={{ color: text_color }}
-                dangerouslySetInnerHTML={{ __html: content }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
               />
             )}
           </div>

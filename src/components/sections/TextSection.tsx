@@ -1,5 +1,6 @@
 'use client'
 
+import sanitizeHtml from 'sanitize-html'
 import Image from 'next/image'
 
 export interface TextSectionData {
@@ -74,7 +75,7 @@ export default function TextSection({ data }: TextSectionProps) {
               prose-strong:text-neutral-900
               prose-blockquote:border-l-primary-500 prose-blockquote:bg-neutral-50 prose-blockquote:py-4 prose-blockquote:px-6
               prose-img:rounded-lg"
-            dangerouslySetInnerHTML={{ __html: content }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
           />
         )}
 
